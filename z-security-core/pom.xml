@@ -65,6 +65,19 @@
             <artifactId>z-audit-core</artifactId>
             <version>${z-audit.version}</version>
         </dependency>
+
+        <!-- 策略决策联动：决策包 / 灰度 / 试运行影子 / 可解释轨迹（z-util-strategy）。 -->
+        <dependency>
+            <groupId>io.github.yuku123</groupId>
+            <artifactId>z-util-strategy</artifactId>
+            <version>${z-util-strategy.version}</version>
+        </dependency>
+        <!-- 数据计算联动：安全事件聚合走 z-etl（inline.source → aggregate → collect.sink）。 -->
+        <dependency>
+            <groupId>io.github.yuku123</groupId>
+            <artifactId>z-etl-core</artifactId>
+            <version>${z-etl.version}</version>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

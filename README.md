@@ -17,7 +17,7 @@
 | 坐标 | `com.zifang:z-security`，版本 `1.0.0` |
 | parent | `io.github.yuku123:z-boot-parent:1.2.0`（Java 17 / Spring Boot 3.3.13 火车） |
 | 包名 | `com.zifang.z.security.core.*` |
-| 依赖 | `z-security-sense-core` · `z-mask-core` · `z-security-watermark-core` · `z-audit-core`（**只依赖 core，不拖 web / starter 进本 JVM**） |
+| 依赖 | `z-security-sense-core` · `z-mask-core` · `z-security-watermark-core` · `z-audit-core`（**只依赖 core，不拖 web / starter 进本 JVM**）· `z-util-strategy`（策略决策联动）· `z-etl-core`（数据计算联动） |
 | 端口 | 8098 |
 | 发布 | **不发 Maven Central**（`maven.deploy.skip=true`，同 z-biz） |
 | 模块 | `z-security-core` · `z-security-starter` · `z-security-web` |
@@ -34,6 +34,10 @@
 | **拦截判定**（命中级别 ≥ 阈值 ⇒ 拦，不出域） | ✅ | `service/SecurityPipeline#shouldBlock` |
 | 流水线结果模型 | ✅ | `domain/SecurityResult` |
 | REST 端点（跑流水线 / 查策略 / 列场景） | ✅ | `web/api/SecurityPipelineController` |
+| **策略决策联动**（决策包 / 试运行影子 TRIAL / 灰度 / 可解释轨迹，z-util-strategy） | ✅ | `strategy/SecurityStrategyService` · `strategy/SecurityPolicyDecisionPackages` |
+| **数据计算联动**（安全事件按场景 × 级别聚合，走 z-etl 管道） | ✅ | `insight/SecurityInsightService` |
+| 策略决策 REST（install / promote / evaluate / state） | ✅ | `web/api/SecurityStrategyController` |
+| 数据计算 REST（事件汇总） | ✅ | `web/api/SecurityInsightController` |
 | 策略台账化（DB + 热改 + 审批） | ✅ M2 | `service/PolicyLedgerService` · `spi/PolicyStore` · `mapper/SecurityPolicyMapper` |
 | 策略版本状态机（DRAFT/PUBLISHED/SUPERSEDED/DISABLED） | ✅ M2 | `domain/PolicyStatus` |
 | 策略回滚（**以新版本号重发老内容**） | ✅ M2 | `service/PolicyLedgerService#rollback` |
@@ -76,6 +80,22 @@
 
 > ⚠ **没有 L5 这一级**（分只有 L1–L4）。「不拦」要写 `null`，别写 `"L5"` ——
 > 写 `"L5"` 解析出来是 null，结果虽一样，但读代码的人会以为存在 L5。
+
+### ★ 策略决策联动：场景装了决策包，就按决策包判（z-util-strategy）
+
+- 场景**装了决策包** ⇒ 拦截判定交给决策引擎（`SecurityPolicy` 编译成决策包：`maxLevelRank ≥ 阈值 ⇒ REJECT`、
+  `hitCount ≥ 1 ⇒ REVIEW`），结果里带 `strategy` 视图（版本 / 轨迹 / 影子）；
+- 场景**没装决策包** ⇒ 保持原阈值判定（向后兼容，既有行为不变）；
+- 候选策略两种运行模式：`TRIAL` = 全流量试运行只出影子（`shadowOutcome` / `shadowDiffers`，不生效）；
+  `ACTIVE + trafficPercent` = 灰度真生效（`hitGray=true`）；版本与分流**复用 z-util-strategy**，本仓不另写一套；
+- 阈值语义不变：**≥ 该级别即拦**（L4 阈值仍拦 L4；不拦写 `null`）；
+- 动作映射：`REJECT/MANUAL ⇒ BLOCK`、`REVIEW/SCORE ⇒ MASK`、`PASS ⇒ PASS`。
+
+### ★ 数据计算联动：安全事件聚合走 z-etl（不在本仓手写聚合）
+
+`SecurityInsightService` 把事件行喂进 z-etl 的管道
+`inline.source → aggregate(keyBy=[scene, level]) → collect.sink` 算出
+`events / blocked / masked`（`aggregate` 是滚动累计 ⇒ 取同键末行做最终值）。
 
 ### 引擎实际分级（对齐 z-security-sense）
 
@@ -245,6 +265,12 @@ MaskResult masked = (sense != null)
 | **GET** | `/z-team/api/biz/security/policy/ledger` | **台账全量查询**（所有场景的所有版本） |
 | **GET** | `/z-team/api/biz/security/policy/published` | 当前生效策略视图 |
 | **POST** | `/z-team/api/biz/security/policy/refresh` | 手动热改刷新（改了库没发版时兜一把） |
+| **POST** | `/z-team/api/biz/security/strategy/install/{scene}` | 把注册表场景策略装成当前决策包（ACTIVE） |
+| **GET** | `/z-team/api/biz/security/strategy/{scene}` | 查决策状态（当前/候选版本、运行模式、灰度比例） |
+| **POST** | `/z-team/api/biz/security/strategy/promote/{scene}` | 晋级候选策略（`trial=true` 试运行影子 / `trial=false` + `percent` 灰度） |
+| **POST** | `/z-team/api/biz/security/strategy/evaluate/{scene}` | 用当前决策包评估事实（返回 outcome/action/轨迹/影子） |
+| **DELETE** | `/z-team/api/biz/security/strategy/{scene}/candidate` | 清掉候选策略（保留当前） |
+| **POST** | `/z-team/api/biz/security/insights/summary` | 安全事件按场景 × 级别汇总（z-etl 管道计算） |
 | GET | `/api/biz/security/health` | 健康检查（**无 /z-team 前缀**） |
 
 **业务方怎么用**：只报场景码 + 内容，不自己拼脱敏策略。
@@ -271,6 +297,8 @@ z-security/
 │       ├── mapper/    SecurityPolicyMapper
 │       ├── service/   SecurityPipeline（编排）· SecurityPolicyRegistry
 │       │              PolicyLedgerService（台账）· PersistentPolicyStore
+│       ├── strategy/  SecurityStrategyService · SecurityPolicyDecisionPackages · StrategyDecisionView · SecurityFacts
+│       ├── insight/   SecurityInsightService（z-etl 管道聚合）
 │       └── support/   BuiltinSecurityPolicies（5 个内置场景）· InMemoryPolicyStore
 ├── z-security-starter/
 │   └── src/main/java/com/zifang/z/biz/security/starter/config/
@@ -282,6 +310,7 @@ z-security/
 │       ├── config/    SecurityAutoConfiguration（只管部署关切：健康检查，依赖 starter）
 │       │              SecurityHealthIndicator
 │       └── api/       SecurityPipelineController · SecurityPolicyAdminController
+│                      SecurityStrategyController · SecurityInsightController
 │                      SecurityHealthController · ZSecurityWebApplication
 └── _doc/002_deploy/init.sql    # 1 张表（幂等）
 ```
@@ -297,16 +326,16 @@ z-security/
 
 ```bash
 export JAVA_HOME=/Users/zifang/Library/Java/JavaVirtualMachines/corretto-17.0.19/Contents/Home
-mvn -f z-security-core/pom.xml test       # 70 例
-mvn -f z-security-starter/pom.xml test    # 3 例（H2 真落库）
-mvn -f z-security-web/pom.xml test        # 23 例（H2 + 真 HTTP）
+mvn -f z-security-core/pom.xml test       # 85 例
+mvn -f z-security-starter/pom.xml test    # 5 例（H2 真落库）
+mvn -f z-security-web/pom.xml test        # 28 例（H2 + 真 HTTP）
 ```
 
 > **CI**：push / PR 自动跑 GitHub Actions（`.github/workflows/ci.yml`：JDK 17 + `mvn -B -ntp verify`）。
 > 因四引擎 core **未发 Central**，CI 先检出四个兄弟仓装 `*-core` 再构建本仓
 > —— 需在本仓 Secrets 配 `Z_OPC_FOUNDATION_TOKEN`（classic，scope=repo），没配则 CI 红（基础设施缺口）。
 
-**core 70 例**（21 + 5 + 26 + 9 + 9）：识别+脱敏、普通文本零改动、null 安全、禁用策略透传、
+**core 85 例**（21 + 5 + 26 + 9 + 9）：识别+脱敏、普通文本零改动、null 安全、禁用策略透传、
 拦截（≥ 阈值）、**阈值区分 L3/L4**、null 阈值永不拦、拦截不外泄原文、
 水印阶段生效/不生效、先脱敏后水印、审计留痕/不审计、拦截也留痕（DENIED）、
 策略注册表（按场景 / 兜底）、内置 5 场景、查看场景不拦、阶段解析、默认阶段顺序、结果视图；
@@ -335,7 +364,15 @@ mvn -f z-security-web/pom.xml test        # 23 例（H2 + 真 HTTP）
 **两条行都在**（WM + SEC）、水印行带单号/操作人/租户、**无溯源缺口**（`traceError` 为空）、
 反查 200 + `trace` 单条视图、查不到 ⇒ **404**。
 
-**starter 3 例**（嵌入式装配，宿主模拟应用放 `com.example.embedhost` 无关包树 ⇒ 组件扫描不可能兜底）：
+**「策略决策联动」15 例**（core）：策略装包评估（L3 拦 / L2 脱敏 / 无命中放行 + 轨迹）、
+阈值 L4 只脱敏、**试运行 TRIAL 只出影子不改生效**、灰度 100% 真生效 + `hitGray` + 清候选回滚、
+未安装守护、`blockThreshold=null` 只脱敏；**流水线 × 决策包 5 例**：装了决策包按决策包判且带 `strategy` 视图、
+试运行影子写进结果、没装决策包保持原阈值、L4 阈值仍拦 L4；**数据计算 4 例**（z-etl 管道汇总 / overview / 空事件 / 缺省归 UNKNOWN-NONE）。
+
+**web 28 例**（8 + 10 + 5 + **5 新**）：新增 `SecurityStrategyApiE2ETest` 5 例——install→evaluate 网关真 HTTP、
+promote TRIAL 影子 / 灰度 100% / DELETE 清候选、错误路径 400（未安装评估 / 非法 percent）、数据计算汇总、events 非数组 ⇒ 400。
+
+**starter 5 例**（嵌入式装配，宿主模拟应用放 `com.example.embedhost` 无关包树 ⇒ 组件扫描不可能兜底）：
 纯宿主只靠 `AutoConfiguration.imports` 装出**编排引擎全家 + 本域数据源**（流水线/台账/装载器/审计/数据源齐备）、
 **嵌入的流水线真跑**（查看场景 L3 身份证被遮蔽）+ **编排层直写台账可反查**（带链哈希）、
 **imports 完整性逐行 `Class.forName` 纯机械校验**（实测：正向用例抓不住包名笔误——

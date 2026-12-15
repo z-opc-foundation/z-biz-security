@@ -81,3 +81,19 @@ z-security/
 - 复跑与实测读数：[`_doc/005_testing/001_验收复跑.md`](_doc/005_testing/001_验收复跑.md)
 - 四段引擎口径：z-security-sense / z-mask / z-security-watermark / z-audit 各自 `_doc/001_arch/00-overview.md`
 - 细节权威位置：[README](../../README.md)
+
+
+## 6. 策略决策与数据计算联动（2026-12-15）
+
+安全线不再自己长一套策略版本 / 聚合实现——两件共享件直接接入：
+
+- **策略决策 = z-util-strategy（`DecisionEngine`）**：`SecurityStrategyService` 按场景各持一个引擎，
+  `SecurityPolicy` 编译成 `DecisionPackage`（`maxLevelRank ≥ 阈值 ⇒ REJECT`、`hitCount ≥ 1 ⇒ REVIEW`）。
+  `SecurityPipeline` 在「拦截判定」这一步优先问决策包（场景装了才问，没装保持原阈值判定）；
+  结果带 `strategy` 视图（版本 / 轨迹 / 影子）。候选策略支持 TRIAL 试运行影子与 ACTIVE 灰度。
+- **数据计算 = z-etl（`PipelineExecutor`）**：`SecurityInsightService` 用
+  `inline.source → aggregate(keyBy=[scene, level]) → collect.sink` 汇总安全事件，
+  不在本仓手写聚合。
+
+依赖新增：`z-util-strategy:1.2.13`（并钉 `z-util-expr-sql:1.2.13`，否则 z-etl 传递链带的 1.0.22
+在运行期缺 `ExpressionEvaluator.compile(String)` ⇒ `NoSuchMethodError`）、`z-etl-core:1.0.0`。

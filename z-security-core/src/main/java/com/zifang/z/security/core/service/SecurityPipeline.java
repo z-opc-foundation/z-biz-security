@@ -7,6 +7,9 @@ import com.zifang.z.audit.core.service.AuditService;
 import com.zifang.z.security.core.domain.SecurityPolicy;
 import com.zifang.z.security.core.domain.SecurityResult;
 import com.zifang.z.security.core.domain.SecurityStage;
+import com.zifang.z.security.core.strategy.SecurityFacts;
+import com.zifang.z.security.core.strategy.SecurityStrategyService;
+import com.zifang.z.security.core.strategy.StrategyDecisionView;
 import com.zifang.z.mask.core.service.MaskResult;
 import com.zifang.z.mask.core.service.MaskService;
 import com.zifang.z.security.sense.core.domain.SenseResult;
@@ -64,6 +67,8 @@ public class SecurityPipeline {
     private final WatermarkService watermarkService;
     /** 审计服务（可空 ⇒ 不审计）。 */
     private final AuditService auditService;
+    /** 策略决策服务（可空 ⇒ 走原阈值判定；场景已安装决策包 ⇒ 由决策包判定）。 */
+    private final SecurityStrategyService strategyService;
 
     /**
      * 构造。
@@ -75,10 +80,26 @@ public class SecurityPipeline {
      */
     public SecurityPipeline(SenseService senseService, MaskService maskService,
                             WatermarkService watermarkService, AuditService auditService) {
+        this(senseService, maskService, watermarkService, auditService, null);
+    }
+
+    /**
+     * 构造（带策略决策联动）。
+     *
+     * @param senseService     识别服务
+     * @param maskService      脱敏服务
+     * @param watermarkService 水印服务
+     * @param auditService     审计服务（可空）
+     * @param strategyService  策略决策服务（可空 ⇒ 原阈值判定）
+     */
+    public SecurityPipeline(SenseService senseService, MaskService maskService,
+                            WatermarkService watermarkService, AuditService auditService,
+                            SecurityStrategyService strategyService) {
         this.senseService = senseService;
         this.maskService = maskService;
         this.watermarkService = watermarkService;
         this.auditService = auditService;
+        this.strategyService = strategyService;
     }
 
     /**
@@ -133,10 +154,26 @@ public class SecurityPipeline {
         }
 
         // ---- 阶段 1.5：拦截判定（**必须在脱敏前**）----
-        if (sense != null && shouldBlock(sense, policy)) {
-            result.setStatus(SecurityResult.STATUS_BLOCKED);
+        // ★ 策略决策联动：场景已安装决策包（z-util-strategy）⇒ 由决策包判（带版本 / 轨迹 / 影子）；
+        //   未安装 ⇒ 保持原阈值判定（不改变既有场景的行为）。
+        boolean blocked = false;
+        if (sense != null && strategyService != null && strategyService.isInstalled(policy.getScene())) {
+            StrategyDecisionView decision = strategyService.evaluate(policy.getScene(),
+                    SecurityFacts.from(policy.getScene(), sense, policy), traceId);
+            result.setStrategy(decision.toView());
+            blocked = "BLOCK".equals(decision.action());
+            if (blocked) {
+                result.setBlockReason("策略决策 " + decision.outcome() + "（" + decision.code()
+                        + "，版本 " + decision.appliedVersion() + "）：命中级别 "
+                        + sense.getMaxLevel().name() + "，已拦截");
+            }
+        } else if (sense != null && shouldBlock(sense, policy)) {
+            blocked = true;
             result.setBlockReason("命中级别 " + sense.getMaxLevel().name()
                     + " ≥ 阈值 " + policy.getBlockThreshold() + "，已拦截");
+        }
+        if (blocked) {
+            result.setStatus(SecurityResult.STATUS_BLOCKED);
             audit(result, policy, operatorId, payload, AuditResult.DENIED, "命中敏感数据被拦截");
             result.setElapsedMillis(System.currentTimeMillis() - start);
             return result;

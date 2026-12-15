@@ -8,8 +8,10 @@ import com.zifang.z.security.core.mapper.SecurityPolicyMapper;
 import com.zifang.z.security.core.service.LocalAuditTraceAdapter;
 import com.zifang.z.security.core.service.PersistentPolicyStore;
 import com.zifang.z.security.core.service.PolicyLedgerService;
+import com.zifang.z.security.core.insight.SecurityInsightService;
 import com.zifang.z.security.core.service.SecurityPipeline;
 import com.zifang.z.security.core.service.SecurityPolicyRegistry;
+import com.zifang.z.security.core.strategy.SecurityStrategyService;
 import com.zifang.z.security.core.support.BuiltinSecurityPolicies;
 import com.zifang.z.mask.core.service.MaskService;
 import com.zifang.z.mask.core.support.DefaultPolicies;
@@ -214,12 +216,35 @@ public class SecurityStarterAutoConfiguration {
     }
 
     /**
+     * 策略决策服务（z-util-strategy 联动：决策包 / 试运行影子 / 灰度 / 可解释轨迹）。
+     *
+     * @return 策略决策服务
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    public SecurityStrategyService securityStrategyService() {
+        return new SecurityStrategyService();
+    }
+
+    /**
+     * 安全事件数据计算服务（z-etl 联动：inline.source → aggregate → collect.sink）。
+     *
+     * @return 数据计算服务
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    public SecurityInsightService securityInsightService() {
+        return new SecurityInsightService();
+    }
+
+    /**
      * 安全流水线（编排层主入口）。
      *
      * @param senseService     识别服务
      * @param maskService      脱敏服务
      * @param watermarkService 水印服务
      * @param auditService     审计服务
+     * @param strategyService  策略决策服务
      * @return 流水线
      */
     @Bean
@@ -227,7 +252,8 @@ public class SecurityStarterAutoConfiguration {
     public SecurityPipeline securityPipeline(SenseService senseService,
                                             MaskService maskService,
                                             WatermarkService watermarkService,
-                                            AuditService auditService) {
-        return new SecurityPipeline(senseService, maskService, watermarkService, auditService);
+                                            AuditService auditService,
+                                            SecurityStrategyService strategyService) {
+        return new SecurityPipeline(senseService, maskService, watermarkService, auditService, strategyService);
     }
 }
