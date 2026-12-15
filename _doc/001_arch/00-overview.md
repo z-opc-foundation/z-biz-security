@@ -18,7 +18,7 @@
 ```
 
 边界一句话：**只做编排与拦截判定，不自己实现四个引擎的算法**——
-识别在 z-sense、遮蔽在 z-mask、水印在 z-watermark、留痕在 z-audit。
+识别在 z-security-sense、遮蔽在 z-mask、水印在 z-security-watermark、留痕在 z-audit。
 
 ## 2. 模块与依赖方向
 
@@ -79,5 +79,5 @@ z-security/
 
 - DDL：[`_doc/002_deploy/init.sql`](_doc/002_deploy/init.sql)（幂等）
 - 复跑与实测读数：[`_doc/005_testing/001_验收复跑.md`](_doc/005_testing/001_验收复跑.md)
-- 四段引擎口径：z-sense / z-mask / z-watermark / z-audit 各自 `_doc/001_arch/00-overview.md`
+- 四段引擎口径：z-security-sense / z-mask / z-security-watermark / z-audit 各自 `_doc/001_arch/00-overview.md`
 - 细节权威位置：[README](../../README.md)

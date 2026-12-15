@@ -5,7 +5,7 @@ import com.zifang.z.security.core.domain.SecurityPolicy;
 import com.zifang.z.security.core.domain.SecurityStage;
 import com.zifang.z.security.core.service.PolicyLedgerService;
 import com.zifang.z.security.core.service.SecurityPolicyRegistry;
-import com.zifang.z.watermark.core.domain.WatermarkType;
+import com.zifang.z.security.watermark.core.domain.WatermarkType;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

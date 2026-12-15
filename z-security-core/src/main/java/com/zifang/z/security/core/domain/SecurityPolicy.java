@@ -1,6 +1,6 @@
 package com.zifang.z.security.core.domain;
 
-import com.zifang.z.watermark.core.domain.WatermarkType;
+import com.zifang.z.security.watermark.core.domain.WatermarkType;
 
 import java.util.ArrayList;
 import java.util.Arrays;

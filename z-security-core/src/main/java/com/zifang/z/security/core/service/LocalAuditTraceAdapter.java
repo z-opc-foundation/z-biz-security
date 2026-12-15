@@ -6,9 +6,9 @@ import com.zifang.z.audit.core.domain.AuditResult;
 import com.zifang.z.audit.core.domain.AuditTraceResult;
 import com.zifang.z.audit.core.service.AuditService;
 import com.zifang.z.audit.core.service.AuditTraceService;
-import com.zifang.z.watermark.core.domain.WatermarkTrace;
-import com.zifang.z.watermark.core.spi.WatermarkTraceQuery;
-import com.zifang.z.watermark.core.spi.WatermarkTraceRecorder;
+import com.zifang.z.security.watermark.core.domain.WatermarkTrace;
+import com.zifang.z.security.watermark.core.spi.WatermarkTraceQuery;
+import com.zifang.z.security.watermark.core.spi.WatermarkTraceRecorder;
 
 import java.util.List;
 
@@ -151,7 +151,7 @@ public class LocalAuditTraceAdapter implements WatermarkTraceRecorder, Watermark
      * <ul>
      *   <li>台账里没有 ⇒ 返回 {@code null}（合规缺口）；</li>
      *   <li>台账不可用 ⇒ 抛
-     *       {@link com.zifang.z.watermark.core.spi.WatermarkTraceUnavailableException}
+     *       {@link com.zifang.z.security.watermark.core.spi.WatermarkTraceUnavailableException}
      *       （基础设施故障）。</li>
      * </ul>
      *
@@ -164,12 +164,12 @@ public class LocalAuditTraceAdapter implements WatermarkTraceRecorder, Watermark
             return null;
         }
         if (traceService == null) {
-            throw new com.zifang.z.watermark.core.spi.WatermarkTraceUnavailableException(
+            throw new com.zifang.z.security.watermark.core.spi.WatermarkTraceUnavailableException(
                     "未配置溯源台账查询出口");
         }
         AuditTraceResult result = traceService.lookup(traceId);
         if (result.isUnavailable()) {
-            throw new com.zifang.z.watermark.core.spi.WatermarkTraceUnavailableException(
+            throw new com.zifang.z.security.watermark.core.spi.WatermarkTraceUnavailableException(
                     result.getMessage());
         }
         if (!result.isFound()) {

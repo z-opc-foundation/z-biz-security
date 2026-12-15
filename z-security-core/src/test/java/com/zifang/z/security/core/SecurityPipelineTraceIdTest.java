@@ -9,12 +9,12 @@ import com.zifang.z.security.core.domain.SecurityStage;
 import com.zifang.z.security.core.service.SecurityPipeline;
 import com.zifang.z.mask.core.service.MaskService;
 import com.zifang.z.mask.core.support.DefaultPolicies;
-import com.zifang.z.sense.core.service.SenseService;
-import com.zifang.z.watermark.core.domain.WatermarkPayload;
-import com.zifang.z.watermark.core.domain.WatermarkTrace;
-import com.zifang.z.watermark.core.service.WatermarkService;
-import com.zifang.z.watermark.core.spi.WatermarkTraceQuery;
-import com.zifang.z.watermark.core.spi.WatermarkTraceRecorder;
+import com.zifang.z.security.sense.core.service.SenseService;
+import com.zifang.z.security.watermark.core.domain.WatermarkPayload;
+import com.zifang.z.security.watermark.core.domain.WatermarkTrace;
+import com.zifang.z.security.watermark.core.service.WatermarkService;
+import com.zifang.z.security.watermark.core.spi.WatermarkTraceQuery;
+import com.zifang.z.security.watermark.core.spi.WatermarkTraceRecorder;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -146,7 +146,7 @@ class SecurityPipelineTraceIdTest {
         // 从带水印的内容里提取码（模拟泄密后拿到文件）
         WatermarkPayload extracted =
                 new WatermarkService().extract(
-                        com.zifang.z.watermark.core.domain.WatermarkType.VISIBLE_TEXT, r.getContent());
+                        com.zifang.z.security.watermark.core.domain.WatermarkType.VISIBLE_TEXT, r.getContent());
         assertNotNull(extracted, "应能提取出水印");
         assertEquals(r.getTraceId(), extracted.getTraceId(), "★ 水印里的码必须与结果的码一致");
 

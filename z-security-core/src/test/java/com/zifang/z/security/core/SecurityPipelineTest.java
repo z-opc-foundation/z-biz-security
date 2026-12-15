@@ -10,9 +10,9 @@ import com.zifang.z.security.core.service.SecurityPolicyRegistry;
 import com.zifang.z.security.core.support.BuiltinSecurityPolicies;
 import com.zifang.z.mask.core.service.MaskService;
 import com.zifang.z.mask.core.support.DefaultPolicies;
-import com.zifang.z.sense.core.service.SenseService;
-import com.zifang.z.watermark.core.domain.WatermarkPayload;
-import com.zifang.z.watermark.core.service.WatermarkService;
+import com.zifang.z.security.sense.core.service.SenseService;
+import com.zifang.z.security.watermark.core.domain.WatermarkPayload;
+import com.zifang.z.security.watermark.core.service.WatermarkService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

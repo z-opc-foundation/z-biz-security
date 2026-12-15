@@ -8,7 +8,7 @@ import com.zifang.z.security.core.service.PolicyLedgerService;
 import com.zifang.z.security.core.service.SecurityPolicyRegistry;
 import com.zifang.z.security.core.support.BuiltinSecurityPolicies;
 import com.zifang.z.security.core.support.InMemoryPolicyStore;
-import com.zifang.z.watermark.core.domain.WatermarkType;
+import com.zifang.z.security.watermark.core.domain.WatermarkType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

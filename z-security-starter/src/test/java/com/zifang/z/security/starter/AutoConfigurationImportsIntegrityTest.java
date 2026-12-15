@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * {@code AutoConfiguration.imports} <b>条目完整性</b>护栏（M2 #23）。
  *
- * <p><b>为什么需要它（实测得出，不是设想）</b>：z-sense 仓曾尝试只靠「宿主嵌入上下文能装配出引擎」
+ * <p><b>为什么需要它（实测得出，不是设想）</b>：z-security-sense 仓曾尝试只靠「宿主嵌入上下文能装配出引擎」
  * 这个正向用例来兜住 imports 文件的笔误 —— <b>实测兜不住</b>。
  * 把 imports 里的包名一个点改成斜杠后：{@code Class.forName} 直接 {@code ClassNotFoundException}
  * （JVM 层面这个名字就是坏的），但 Spring 上下文里引擎 bean <b>照样装配出来了</b> ——

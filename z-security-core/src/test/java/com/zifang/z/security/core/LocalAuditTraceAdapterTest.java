@@ -5,8 +5,8 @@ import com.zifang.z.audit.core.service.AuditService;
 import com.zifang.z.audit.core.service.AuditTraceService;
 import com.zifang.z.audit.core.support.InMemoryAuditStore;
 import com.zifang.z.security.core.service.LocalAuditTraceAdapter;
-import com.zifang.z.watermark.core.domain.WatermarkTrace;
-import com.zifang.z.watermark.core.spi.WatermarkTraceUnavailableException;
+import com.zifang.z.security.watermark.core.domain.WatermarkTrace;
+import com.zifang.z.security.watermark.core.spi.WatermarkTraceUnavailableException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

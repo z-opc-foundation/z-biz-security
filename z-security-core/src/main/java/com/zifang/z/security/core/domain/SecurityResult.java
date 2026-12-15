@@ -1,7 +1,7 @@
 package com.zifang.z.security.core.domain;
 
-import com.zifang.z.sense.core.domain.SenseResult;
-import com.zifang.z.watermark.core.domain.WatermarkPayload;
+import com.zifang.z.security.sense.core.domain.SenseResult;
+import com.zifang.z.security.watermark.core.domain.WatermarkPayload;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

@@ -1,9 +1,9 @@
 # z-security
 
-> **数据安全线缝合层** —— 把 `z-sense` / `z-mask` / `z-watermark` / `z-audit` 四个独立能力仓缝合成一条流水线：场景 → 策略 → **识别 → 脱敏 → 水印 → 审计**。
+> **数据安全线缝合层** —— 把 `z-security-sense` / `z-mask` / `z-security-watermark` / `z-audit` 四个独立能力仓缝合成一条流水线：场景 → 策略 → **识别 → 脱敏 → 水印 → 审计**。
 > 边界一句话：**只做缝合（编排与拦截判定），不自己实现四个引擎的算法。**
 
-安全线四层能力栈的**缝合层**（业务方只报场景码）。同族：`z-sense` · `z-mask` · `z-watermark` · `z-audit`。
+安全线四层能力栈的**缝合层**（业务方只报场景码）。同族：`z-security-sense` · `z-mask` · `z-security-watermark` · `z-audit`。
 
 立项文档：lead `002_项目需求/001_特性需求/015_z-security_数据安全线`。
 
@@ -17,7 +17,7 @@
 | 坐标 | `com.zifang:z-security`，版本 `1.0.0` |
 | parent | `io.github.yuku123:z-boot-parent:1.2.0`（Java 17 / Spring Boot 3.3.13 火车） |
 | 包名 | `com.zifang.z.security.core.*` |
-| 依赖 | `z-sense-core` · `z-mask-core` · `z-watermark-core` · `z-audit-core`（**只依赖 core，不拖 web / starter 进本 JVM**） |
+| 依赖 | `z-security-sense-core` · `z-mask-core` · `z-security-watermark-core` · `z-audit-core`（**只依赖 core，不拖 web / starter 进本 JVM**） |
 | 端口 | 8098 |
 | 发布 | **不发 Maven Central**（`maven.deploy.skip=true`，同 z-biz） |
 | 模块 | `z-security-core` · `z-security-starter` · `z-security-web` |
@@ -77,7 +77,7 @@
 > ⚠ **没有 L5 这一级**（分只有 L1–L4）。「不拦」要写 `null`，别写 `"L5"` ——
 > 写 `"L5"` 解析出来是 null，结果虽一样，但读代码的人会以为存在 L5。
 
-### 引擎实际分级（对齐 z-sense）
+### 引擎实际分级（对齐 z-security-sense）
 
 | 数据类型 | 级别 |
 |---|---|
@@ -345,13 +345,13 @@ Spring 侧有容错；本仓 web 的 imports 曾有真实斜杠笔误且管控�
 
 | 坑 | 现象 | 修法 |
 |---|---|---|
-| **测试数据校验位不对** | 身份证 `11010119900307123X` 校验位不过 ⇒ 引擎不命中 ⇒ 用例假红 | 换成 z-sense 里已验证的 `110101199003078515` |
+| **测试数据校验位不对** | 身份证 `11010119900307123X` 校验位不过 ⇒ 引擎不命中 ⇒ 用例假红 | 换成 z-security-sense 里已验证的 `110101199003078515` |
 | **分级假设错** | 以为身份证是 L4，实际引擎口径是 **L3**（银行卡/凭据才是 L4） | 改测试阈值并**同步改内置策略**（导出场景改 L3 起拦） |
 | **骨架生成器包名笔误** | `com.zifang.z.biz/security.web.api`（斜杠混进包名）⇒ 编译期 `';' expected` | 全五仓扫 `com\.zifang\.z\.[a-z-]+/` 批量修 |
 | **★★ imports 文件斜杠笔误（编译期看不见）** | web 的 `AutoConfiguration.imports` 里是 `com.zifang.z.biz/security.web.config...` —— 编译器不管资源文件 ⇒ 编译过；管控面测试走**同包组件扫描兜底** ⇒ **一个测试都没让它变红** | 改成点号；starter 的宿主模拟放无关包树（扫描兜不了底）+ **imports 完整性测试逐行 `Class.forName`**（纯机械校验，变异验证过：常态绿 / 斜杠变异红） |
 | **测试断言写歪** | 期望 `status=PASS` 但实际 `MASKED`（有脱敏就是 MASKED）；导出场景用身份证 ⇒ 被 L3 阈值拦 ⇒ 403 | 改期望值；改用 L2 地址验证「脱敏+水印」两件事同时生效 |
 | **`SensitiveDetector` 不是函数式接口** | 有 `detect` + `name` 两个方法 ⇒ 不能用 lambda 构造「坏识别器」 | 写匿名内部类实现两个方法 |
-| **重叠消解口径与 z-sense 不一致** | z-sense 是「级别高者**替换**旧命中」，自己实现成「先占位者一律留」⇒ 上游已消解的命中被再消一次可能消出不同结果 ⇒ 错位遮蔽 | 与 `SenseResult#addHit` **逐条比对同算法**，并写单测钉住 |
+| **重叠消解口径与 z-security-sense 不一致** | z-security-sense 是「级别高者**替换**旧命中」，自己实现成「先占位者一律留」⇒ 上游已消解的命中被再消一次可能消出不同结果 ⇒ 错位遮蔽 | 与 `SenseResult#addHit` **逐条比对同算法**，并写单测钉住 |
 | **★★ 台账读空 ⇒ 注册表被清空** | 启动装载时台账表不存在 ⇒ 拿到空列表 ⇒ `replaceAll(空)` ⇒ **内置 5 场景全没** ⇒ 全部降级 DEFAULT（阈值 L4）⇒ L3 身份证/手机号直接出域 | **装载不出任何生效策略时就不碰注册表**；web 层热改同样加这个守卫 |
 | **原子替换被中途态打断** | 热改若「先清空再逐条加」⇒ 并发窗口内看到空注册表 ⇒ 阈值掉到 L4 ⇒ 敏感数据出域 | `replaceAll` 先构造新表再一次性换引用 |
 | **`InitializingBean` 里读台账** | 上下文未就绪 ⇒ Mapper / DataSource 可能没起来 ⇒ 读台账必失败 | 改用 `ApplicationReadyEvent` |

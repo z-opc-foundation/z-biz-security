@@ -2,7 +2,7 @@ package com.zifang.z.security.core.support;
 
 import com.zifang.z.security.core.domain.SecurityPolicy;
 import com.zifang.z.security.core.domain.SecurityStage;
-import com.zifang.z.watermark.core.domain.WatermarkType;
+import com.zifang.z.security.watermark.core.domain.WatermarkType;
 
 import java.util.ArrayList;
 import java.util.Arrays;

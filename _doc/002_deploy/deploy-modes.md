@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 写 `z_audit_event` 的进程 | 编排层进程（本域数据源直写） | z-audit 服务进程 | z-audit 服务进程（唯一，多业务面共用） |
 | 编排层 SEC 处理行 | 本地 `PersistentAuditStore` ✅ | ❌ HTTP Sink 未提供（见「缺口」） | ❌ 同左 |
-| WM 溯源行 | 本地 `LocalAuditTraceAdapter` ✅ | ✅ `AuditTraceHttpClient`（z-watermark-web 已实现） | ✅ 同左 |
+| WM 溯源行 | 本地 `LocalAuditTraceAdapter` ✅ | ✅ `AuditTraceHttpClient`（z-security-watermark-web 已实现） | ✅ 同左 |
 | 按追踪码反查 | 本地 ✅ | ✅ HTTP（`GET /z-team/api/audit/trace/{id}`） | ✅ 同左 |
 | 前提 | 编排层是**唯一**写者；z-audit 服务若部署只做查询/打锚点 | 编排层不得再开本地 Sink（当前代码做不到 ⇒ 见缺口） | 同 B |
 | 代码支撑度 | **✅ 完整**（96 例覆盖） | **◐ 部分**（WM 行 + 查询侧已支持） | **◐ 部分**（同 B） |
@@ -37,7 +37,7 @@
 
 - 归属：**z-audit 服务**是 `z_audit_event` 唯一写者；编排层与审计域分机 / 分库部署。
 - 已支持的部分：
-  - **WM 溯源行**：z-watermark-web 配 `z.watermark.audit-base-url=http://z-audit:port`
+  - **WM 溯源行**：z-security-watermark-web 配 `z.watermark.audit-base-url=http://z-audit:port`
     ⇒ `AuditTraceHttpClient` 走 HTTP 写台账 + 反查（键为空串则不接，防空配误建客户端）。
   - **反查侧**：任何面都可走 `GET /z-team/api/audit/trace/{traceId}`（三态：200 / 404 / 503）。
 - **⚠ 缺口（如实）**：编排层的 **SEC 处理行没有 HTTP Sink** —— `AuditService` 目前只有本地
@@ -76,6 +76,6 @@
 |---|---|
 | 编排层数据源 + 双包 `@MapperScan` | `z-security-starter/.../SecurityModuleDataSource` |
 | SEC 行落库 Sink（唯一出口） | `z-security-starter/.../SecurityStarterAutoConfiguration#persistentAuditStore` |
-| WM 行 HTTP 出口（已支持分进程） | `z-watermark-web/.../client/AuditTraceHttpClient` + `z.watermark.audit-base-url` |
+| WM 行 HTTP 出口（已支持分进程） | `z-security-watermark-web/.../client/AuditTraceHttpClient` + `z.watermark.audit-base-url` |
 | z-audit 单写者声明（HTTP 面） | `z-audit/README.md` REST 端点段 |
 | 链尾重载（重启不分叉） | `z-audit-starter/.../AuditChainTailLoader` |

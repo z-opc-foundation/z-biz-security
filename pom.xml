@@ -76,9 +76,9 @@
         <h2.version>2.2.224</h2.version>
 
         <!-- 安全线族内坐标（四段流水线的各 core）。 -->
-        <z-sense.version>1.0.0</z-sense.version>
+        <z-security-sense.version>1.0.0</z-security-sense.version>
         <z-mask.version>1.0.0</z-mask.version>
-        <z-watermark.version>1.0.0</z-watermark.version>
+        <z-security-watermark.version>1.0.0</z-security-watermark.version>
         <z-audit.version>1.0.0</z-audit.version>
 
         <!-- ⚠️ **不发 Maven Central**（groupId com.zifang = L1 内部件口径，同 z-biz）⇒ maven.deploy.skip 置 true -->
@@ -111,8 +111,8 @@
             <!-- 族内依赖钉版本（就近 DM，z-boot-parent 接入面 pin 未收录新族坐标）。 -->
             <dependency>
                 <groupId>io.github.yuku123</groupId>
-                <artifactId>z-sense-core</artifactId>
-                <version>${z-sense.version}</version>
+                <artifactId>z-security-sense-core</artifactId>
+                <version>${z-security-sense.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.github.yuku123</groupId>
@@ -121,8 +121,8 @@
             </dependency>
             <dependency>
                 <groupId>io.github.yuku123</groupId>
-                <artifactId>z-watermark-core</artifactId>
-                <version>${z-watermark.version}</version>
+                <artifactId>z-security-watermark-core</artifactId>
+                <version>${z-security-watermark.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.github.yuku123</groupId>

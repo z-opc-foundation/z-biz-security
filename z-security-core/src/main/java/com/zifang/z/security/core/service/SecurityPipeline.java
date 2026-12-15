@@ -9,12 +9,12 @@ import com.zifang.z.security.core.domain.SecurityResult;
 import com.zifang.z.security.core.domain.SecurityStage;
 import com.zifang.z.mask.core.service.MaskResult;
 import com.zifang.z.mask.core.service.MaskService;
-import com.zifang.z.sense.core.domain.SenseResult;
-import com.zifang.z.sense.core.domain.SensitiveLevel;
-import com.zifang.z.sense.core.service.SenseService;
-import com.zifang.z.watermark.core.domain.WatermarkPayload;
-import com.zifang.z.watermark.core.service.WatermarkService;
-import com.zifang.z.watermark.core.support.WatermarkTraceIds;
+import com.zifang.z.security.sense.core.domain.SenseResult;
+import com.zifang.z.security.sense.core.domain.SensitiveLevel;
+import com.zifang.z.security.sense.core.service.SenseService;
+import com.zifang.z.security.watermark.core.domain.WatermarkPayload;
+import com.zifang.z.security.watermark.core.service.WatermarkService;
+import com.zifang.z.security.watermark.core.support.WatermarkTraceIds;
 
 /**
  * 安全流水线 —— **编排层的核心**。
